@@ -15,10 +15,12 @@ custom_imports = dict(imports=["ti_early_stop"], allow_failed_imports=False)
 
 classes = ("crack", "pothole", "repair_patch")
 data_root = os.environ.get(
-    "RDD2022_DATA_ROOT", str(Path.home() / "datasets" / "rdd2022_ti")
+    "ROAD_DAMAGE_DATA_ROOT",
+    os.environ.get("RDD2022_DATA_ROOT", str(Path.home() / "datasets" / "rdd2022_ti")),
 ).rstrip("/") + "/"
 work_dir = os.environ.get(
-    "RDD2022_WORK_DIR", str(Path.home() / "training_runs" / "rdd2022-yolox-s-lite")
+    "ROAD_DAMAGE_WORK_DIR",
+    os.environ.get("RDD2022_WORK_DIR", str(Path.home() / "training_runs" / "road-damage-yolox-s-lite")),
 )
 load_from = os.environ.get(
     "RDD2022_PRETRAINED", str(Path(work_dir) / "pretrained_compatible.pth")

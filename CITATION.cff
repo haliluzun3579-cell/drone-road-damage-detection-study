@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this study or its code, please cite this repository and the upstream datasets listed in README.md."
+type: software
+title: "Drone-Based Road Damage Detection for T3 Gemstone O1"
+authors:
+  - family-names: "Uzun"
+    given-names: "Halil Hadra"
+    email: "haliluzun3579@gmail.com"
+repository-code: "https://github.com/haliluzun3579-cell/drone-road-damage-detection-study"
+license: MIT
+version: "0.2.0"
+date-released: "2026-12-11"
+keywords:
+  - drone
+  - road damage detection
+  - YOLOX-S-Lite
+  - Gemstone O1
+  - edge AI

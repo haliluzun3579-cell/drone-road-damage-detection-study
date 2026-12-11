@@ -122,8 +122,8 @@ def main() -> None:
         split_at = round(len(ordered_stems) * (1.0 - args.validation_ratio))
         split_at = min(max(1, split_at), len(ordered_stems) - 1)
         splits = {
-            "train2017": ordered_stems[:split_at],
-            "val2017": ordered_stems[split_at:],
+            "train": ordered_stems[:split_at],
+            "val": ordered_stems[split_at:],
         }
 
         (output / "annotations").mkdir(parents=True, exist_ok=True)
@@ -156,10 +156,7 @@ def main() -> None:
                     coco_annotations.append(obj)
                     class_counts[obj["category_id"]] += 1
 
-            annotation_path = output / "annotations" / (
-                "instances_train2017.json" if split_name == "train2017"
-                else "instances_val2017.json"
-            )
+            annotation_path = output / "annotations" / f"instances_{split_name}.json"
             payload = {
                 "info": {"description": "RDD2022 China Drone subset, converted from Pascal VOC"},
                 "licenses": [],
@@ -175,7 +172,7 @@ def main() -> None:
                 f"repair_patch={class_counts[3]}"
             )
 
-    print(f"Split rule: filename order; first {split_at} train, remainder validation.")
+    print(f"Split rule: numeric filename order; first {split_at} train, remainder validation.")
     print(f"Prepared dataset: {output}")
 
 

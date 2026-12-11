@@ -1,6 +1,6 @@
-# Source dataset and generated training data (recreate locally from the source)
-data/RDD2022_China_Drone.zip
-data/rdd2022_coco/
+# Local datasets, archives, annotations, and generated manifests
+data/
+.agents/
 
 # Model weights, exports, compiler/runtime artifacts, and experiment outputs
 models/
@@ -14,6 +14,11 @@ work_dirs/
 *.bin
 *.params
 *.so
+*.elf
+
+# Local dataset preparation outputs
+merged-road-damage/
+rdd2022_coco/
 
 # Python and editor state
 __pycache__/

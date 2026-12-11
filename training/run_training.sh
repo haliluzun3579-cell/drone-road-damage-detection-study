@@ -5,8 +5,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 
 : "${TI_MMDET_ROOT:=$HOME/edgeai-tensorlab-r11.0/edgeai-mmdetection}"
-: "${RDD2022_DATA_ROOT:=$HOME/datasets/rdd2022_ti}"
-: "${RDD2022_WORK_DIR:=$HOME/training_runs/rdd2022-yolox-s-lite}"
+: "${ROAD_DAMAGE_DATA_ROOT:=${RDD2022_DATA_ROOT:-$HOME/datasets/rdd2022_ti}}"
+: "${ROAD_DAMAGE_WORK_DIR:=${RDD2022_WORK_DIR:-$HOME/training_runs/road-damage-yolox-s-lite}}"
 : "${TRAIN_VENV:=$HOME/.venvs/gemstone-train}"
 : "${COCO_PRETRAINED:?Set COCO_PRETRAINED to the official TI YOLOX-S-Lite COCO checkpoint}"
 
@@ -23,8 +23,8 @@ if [[ ! -f "$COCO_PRETRAINED" ]]; then
   exit 2
 fi
 for required in \
-  "$RDD2022_DATA_ROOT/annotations/instances_train.json" \
-  "$RDD2022_DATA_ROOT/annotations/instances_val.json"; do
+  "$ROAD_DAMAGE_DATA_ROOT/annotations/instances_train.json" \
+  "$ROAD_DAMAGE_DATA_ROOT/annotations/instances_val.json"; do
   if [[ ! -f "$required" ]]; then
     echo "Prepared COCO annotation file not found: $required" >&2
     echo "Run training/prepare_rdd2022_coco.py first." >&2
@@ -33,9 +33,11 @@ for required in \
 done
 
 source "$TRAIN_VENV/bin/activate"
-mkdir -p "$RDD2022_WORK_DIR"
-export TI_MMDET_ROOT RDD2022_DATA_ROOT RDD2022_WORK_DIR
-export RDD2022_PRETRAINED="$RDD2022_WORK_DIR/pretrained_compatible.pth"
+mkdir -p "$ROAD_DAMAGE_WORK_DIR"
+export TI_MMDET_ROOT ROAD_DAMAGE_DATA_ROOT ROAD_DAMAGE_WORK_DIR
+export RDD2022_DATA_ROOT="$ROAD_DAMAGE_DATA_ROOT"
+export RDD2022_WORK_DIR="$ROAD_DAMAGE_WORK_DIR"
+export RDD2022_PRETRAINED="$ROAD_DAMAGE_WORK_DIR/pretrained_compatible.pth"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-2}"
