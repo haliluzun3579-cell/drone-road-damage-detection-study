@@ -1,7 +1,6 @@
 # Source dataset and generated training data (recreate locally from the source)
 data/RDD2022_China_Drone.zip
 data/rdd2022_coco/
-!data/README.md
 
 # Model weights, exports, compiler/runtime artifacts, and experiment outputs
 models/
