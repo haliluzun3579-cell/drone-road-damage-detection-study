@@ -83,18 +83,18 @@ The merger checks archive joins, image dimensions, category mappings, and boundi
 
 Training uses TI EdgeAI-TensorLab r11.0 and its edgeai-mmdetection training code. Follow the [TI EdgeAI-TensorLab documentation](https://github.com/TexasInstruments/edgeai-tensorlab) to obtain the matching repository, environment, and official COCO-pretrained YOLOX-S-Lite checkpoint. The scripts were prepared for the project's r11.0 setup; a different TensorLab or PyTorch version may require compatibility changes.
 
-Set paths in the Bash shell and start training:
+The ONNX/TIDL export script also needs `aenum==3.1.15`. Install the small extra in the existing venv with `uv pip install --python "$HOME/.venvs/gemstone-train/bin/python" -r training/requirements-export.txt` if it is not already present.
+
+The launcher defaults to the prepared WSL dataset, work directory, and the COCO-initialized TI checkpoint already present from the earlier RDD-only pilot. Override these values only if your local paths differ. Start training by running:
 
 ~~~bash
 export TI_MMDET_ROOT="$HOME/edgeai-tensorlab-r11.0/edgeai-mmdetection"
-export ROAD_DAMAGE_DATA_ROOT="$HOME/datasets/merged-road-damage"
-export ROAD_DAMAGE_WORK_DIR="$HOME/training_runs/merged-road-damage-yolox-s-lite"
-export TRAIN_VENV="$HOME/.venvs/gemstone-train"
-export COCO_PRETRAINED="/path/to/yolox_s_lite_coco.pth"
-./training/run_training.sh
+bash ./training/run_training.sh
 ~~~
 
-The training script streams progress in the terminal, reports losses during training, and runs validation after each epoch. Checkpoints and detailed logs are written under ROAD_DAMAGE_WORK_DIR. The configuration allows early stopping after eight consecutive validation checks without sufficient mAP@0.50 improvement, with a minimum of 15 epochs.
+The training script streams progress in the terminal, reports losses during training, and runs validation after each epoch. It uses a maximum of 100 epochs, a minimum of 30 epochs, and early stopping after 15 consecutive validation checks without at least 0.001 mAP@0.50 improvement. The best validation mAP@0.50 checkpoint is retained. Checkpoints and detailed logs are written under ROAD_DAMAGE_WORK_DIR. The held-out test split is evaluated separately; it contains no `repair_patch` boxes, so no test AP can be reported for that class.
+
+After training, use `training/evaluate_test.sh` to evaluate the held-out test split and save prediction visualizations, `training/infer_image.sh` to inspect a local image, and `training/export_merged_onnx.sh` to export the selected checkpoint to TI's ONNX plus TIDL metadata format. These commands are separate from training; the export is not yet a Gemstone-compiled model. Compilation and accelerator benchmarking must use the exact Gemstone O1 software release.
 
 ## Gemstone O1 deployment plan
 
@@ -102,15 +102,20 @@ TI lists YOLOX-S-Lite among its edge AI object-detection models. A recent indepe
 
 The deployment target is to run neural-network inference on the AM67A C7x/MMA accelerator using TI's TIDL toolchain, while keeping ArduPilot and camera handling responsive. The proposed resource plan reserves two A53 cores for ArduPilot, uses the other two A53 cores for camera input, preprocessing, postprocessing, and messaging, and runs inference on a C7x/MMA accelerator. This allocation is a design target and has not been measured on the integrated system.
 
-The next deployment steps are to export the selected checkpoint to a supported interchange format, compile and quantize it with the TIDL tools for the exact Gemstone software release, compare compiled-model accuracy against the PyTorch checkpoint, and measure accelerator latency, CPU load, memory use, and camera-to-result latency on the board. No exported model or TIDL artifact is currently provided.
+The TI export path has been smoke-tested with the COCO initialization weights: it produced a structurally valid 640 × 640 ONNX graph and TIDL metadata. This checks the exporter setup only; the class head was not trained, so it says nothing about road-damage accuracy. No project-trained ONNX file or Gemstone-compiled TIDL artifact is provided. The next deployment steps are to export the selected trained checkpoint, compile and quantize it with the TIDL tools for the exact Gemstone software release, compare compiled-model accuracy against the PyTorch checkpoint, and measure accelerator latency, CPU load, memory use, and camera-to-result latency on the board.
 
 ## Repository contents
 
 - [training/prepare_rdd2022_coco.py](training/prepare_rdd2022_coco.py): converts the RDD China Drone VOC annotations to the project's three-class COCO format.
 - [training/prepare_merged_coco.py](training/prepare_merged_coco.py): merges prepared RDD COCO data with the IRD Drone subset and creates spatially grouped IRD splits.
+- [training/build_merged_config.py](training/build_merged_config.py): builds the resolved three-class TI YOLOX-S-Lite configuration for this dataset.
 - [training/ti_yolox_s_lite_rdd2022.py](training/ti_yolox_s_lite_rdd2022.py): TI YOLOX-S-Lite fine-tuning configuration. Data and work paths are configurable through environment variables.
 - [training/run_training.sh](training/run_training.sh): checkpoint preparation and visible-terminal training launcher.
+- [training/evaluate_test.sh](training/evaluate_test.sh): evaluates the held-out test split and saves visualizations and predictions.
+- [training/infer_image.sh](training/infer_image.sh): saves detections for a local image using the selected checkpoint.
+- [training/export_merged_onnx.sh](training/export_merged_onnx.sh): exports a selected checkpoint through TI's YOLOX ONNX/TIDL metadata path.
 - [training/prepare_ti_checkpoint.py](training/prepare_ti_checkpoint.py): adapts compatible COCO checkpoint tensors to the configured model.
+- [training/ti_compat/sitecustomize.py](training/ti_compat/sitecustomize.py): narrow compatibility bridge for the pinned TI r11.0 and PyTorch 2.9 setup.
 - [training/ti_early_stop.py](training/ti_early_stop.py): validation mAP patience callback.
 - [training/results/metrics.csv](training/results/metrics.csv): per-epoch measurements from the RDD-only baseline.
 - [CITATION.cff](CITATION.cff): citation metadata for this repository.
@@ -132,3 +137,4 @@ For individual-use questions, collaboration, or commercial integration support, 
 2. Arya, D., Maeda, H., Ghosh, S. K., Toshniwal, D., & Sekimoto, Y. (2022). *RDD2022: A multi-national image dataset for automatic Road Damage Detection*. [arXiv:2209.08538](https://arxiv.org/abs/2209.08538); [official dataset repository](https://github.com/sekilab/RoadDamageDetector).
 3. Gündüz, K. A. (2026). *Bringing Up a Linux-Based Autopilot on a Domestic Edge-AI Board: Integration Pitfalls and Flight-Oriented Hardening of ArduPlane on the T3 Gemstone O1 (TI AM67A)*. International Journal of Advanced Natural Sciences and Engineering Researches, 10(12), 155–164. [Article and reported Gemstone benchmark](https://as-proceeding.com/index.php/ijanser/article/view/3350).
 4. Texas Instruments. [EdgeAI-TensorLab](https://github.com/TexasInstruments/edgeai-tensorlab) and [EdgeAI Model Zoo: object detection](https://github.com/TexasInstruments/edgeai-modelzoo/blob/main/models/vision/detection/readme.md).
+

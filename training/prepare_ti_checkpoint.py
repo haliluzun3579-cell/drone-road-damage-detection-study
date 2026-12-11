@@ -32,6 +32,7 @@ def main() -> None:
         for key, value in source_state.items()
         if key in target and tuple(value.shape) == tuple(target[key].shape)
     }
+    missing_target = [key for key in target if key not in compatible]
     mismatched = [
         key
         for key, value in source_state.items()
@@ -39,9 +40,19 @@ def main() -> None:
     ]
 
     match_ratio = len(compatible) / max(len(target), 1)
-    if match_ratio < 0.90:
+    expected_fresh_prefix = "bbox_head.multi_level_conv_cls."
+    unexpected_missing = [
+        key for key in missing_target if not key.startswith(expected_fresh_prefix)
+    ]
+    unexpected_mismatched = [
+        key for key in mismatched if not key.startswith(expected_fresh_prefix)
+    ]
+    if match_ratio < 0.90 or unexpected_missing or unexpected_mismatched:
         raise RuntimeError(
-            f"Only {len(compatible)}/{len(target)} model tensors match; refusing to train."
+            "Checkpoint does not match the expected YOLOX-S-Lite transfer pattern; "
+            f"{len(compatible)}/{len(target)} tensors match, "
+            f"unexpected missing keys={unexpected_missing}, "
+            f"unexpected shape mismatches={unexpected_mismatched}. Refusing to train."
         )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -53,9 +64,14 @@ def main() -> None:
     )
     print(f"Model tensors: {len(target)}")
     print(f"Loaded compatible COCO tensors: {len(compatible)} ({match_ratio:.1%})")
-    print(f"Reinitialized class-specific tensors: {len(mismatched)}")
+    print(
+        "Fresh class-specific tensors: "
+        f"{len(set(missing_target) | set(mismatched))} "
+        f"({', '.join(sorted(set(missing_target) | set(mismatched)))})"
+    )
     print(f"Filtered checkpoint: {args.output} ({args.output.stat().st_size / 1024**2:.1f} MiB)")
 
 
 if __name__ == "__main__":
     main()
+

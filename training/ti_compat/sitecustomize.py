@@ -1,10 +1,14 @@
-"""Training-only bridges for TI edgeai-tensorlab r11.0 on PyTorch 2.9.
+"""Training/export bridges for TI edgeai-tensorlab r11.0 on PyTorch 2.9.
 
 This file is loaded only when ``training/ti_compat`` is explicitly added to
 PYTHONPATH. It maps relocated TorchScript ONNX symbols and uses torchvision's
 CUDA NMS for YOLOX evaluation because the matching MMCV 2.1 CUDA wheel is not
 published for PyTorch 2.9/CUDA 12.8. Other MMCV ops are import-time stubs; they
 raise if a model outside the YOLOX-S-Lite path tries to execute them.
+
+Set ``ROAD_DAMAGE_EXPORT_MODE=1`` for the TI ONNX exporter. In that mode the
+bridge leaves the real TI ``mmdeploy`` package visible instead of installing
+the import-only training stub.
 """
 
 from __future__ import annotations
@@ -103,15 +107,33 @@ try:
     mmcv.ops = ops
 
     # TI's train.py imports these MMDeploy helpers even when ONNX export is off.
-    mmdeploy = types.ModuleType("mmdeploy")
-    mmdeploy.__path__ = []
-    mmdeploy_utils = types.ModuleType("mmdeploy.utils")
-    mmdeploy_utils.save_model_proto = _unused_function
-    mmdeploy_utils.build_model_from_cfg = _unused_function
-    mmdeploy.utils = mmdeploy_utils
-    sys.modules["mmdeploy"] = mmdeploy
-    sys.modules["mmdeploy.utils"] = mmdeploy_utils
+    # For export, use the real TI package on PYTHONPATH instead.
+    export_mode = os.environ.get("ROAD_DAMAGE_EXPORT_MODE", "0").lower() in {
+        "1", "true", "yes"
+    }
+    if export_mode:
+        # MMDeploy r11 uses TorchScript ONNX export APIs. PyTorch 2.9 defaults
+        # to the newer dynamo exporter, which adds an onnxscript dependency and
+        # is not the path exercised by TI's exporter.
+        _torch_onnx_export = _torch_onnx.export
+
+        def _torchscript_onnx_export(*args, **kwargs):
+            kwargs.setdefault("dynamo", False)
+            return _torch_onnx_export(*args, **kwargs)
+
+        _torch_onnx.export = _torchscript_onnx_export
+
+    if not export_mode:
+        mmdeploy = types.ModuleType("mmdeploy")
+        mmdeploy.__path__ = []
+        mmdeploy_utils = types.ModuleType("mmdeploy.utils")
+        mmdeploy_utils.save_model_proto = _unused_function
+        mmdeploy_utils.build_model_from_cfg = _unused_function
+        mmdeploy.utils = mmdeploy_utils
+        sys.modules["mmdeploy"] = mmdeploy
+        sys.modules["mmdeploy.utils"] = mmdeploy_utils
 except Exception as exc:
     # Only print when this opt-in bridge is active; fail early with the cause.
     print(f"TI compatibility bridge failed: {type(exc).__name__}: {exc}")
     raise
+
