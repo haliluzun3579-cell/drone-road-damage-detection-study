@@ -1,0 +1,25 @@
+# Source dataset and generated training data (recreate locally from the source)
+data/RDD2022_China_Drone.zip
+data/rdd2022_coco/
+!data/README.md
+
+# Model weights, exports, compiler/runtime artifacts, and experiment outputs
+models/
+outputs/
+work_dirs/
+*.pth
+*.pt
+*.onnx
+*.engine
+*.tflite
+*.bin
+*.params
+*.so
+
+# Python and editor state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
