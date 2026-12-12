@@ -36,6 +36,9 @@ source "$TRAIN_VENV/bin/activate"
 mkdir -p "$EXPORT_DIR"
 export ROAD_DAMAGE_EXPORT_MODE=1
 export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+# MMEngine 0.10 checkpoints contain Python metadata; PyTorch 2.6+ otherwise
+# defaults to weights-only loading. Only pass checkpoints from trusted sources.
+export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD="${TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD:-1}"
 export PYTHONPATH="$SCRIPT_DIR/ti_compat:$SCRIPT_DIR:$TI_MMDEPLOY_ROOT:$TI_MMDET_ROOT:$TI_MODELOPT_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
 cd "$TI_MMDET_ROOT"
@@ -50,4 +53,3 @@ python -u tools/torch2onnx.py \
 
 echo "Export complete. Inspect ONNX and TIDL metadata in: $EXPORT_DIR"
 echo "This export still needs compilation for the exact Gemstone O1 software release."
-

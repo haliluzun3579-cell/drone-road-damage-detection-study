@@ -96,13 +96,23 @@ The training script streams progress in the terminal, reports losses during trai
 
 After training, use `training/evaluate_test.sh` to evaluate the held-out test split and save prediction visualizations, `training/infer_image.sh` to inspect a local image, and `training/export_merged_onnx.sh` to export the selected checkpoint to TI's ONNX plus TIDL metadata format. These commands are separate from training; the export is not yet a Gemstone-compiled model. Compilation and accelerator benchmarking must use the exact Gemstone O1 software release.
 
+The evaluation, inference, and export scripts enable PyTorch's compatibility path for MMEngine 0.10 checkpoints. `.pth` files use Python serialization, so only pass checkpoints from a source you trust.
+
+## Initial merged-dataset run
+
+The first local fine-tuning run used TI YOLOX-S-Lite at 640 × 640, initialized from the COCO-compatible checkpoint. It ran for 89 epochs and stopped when the configured early-stopping patience was exhausted. The best raw validation mAP@0.50 checkpoint was saved at epoch 75: mAP@0.50 **0.501**, mAP@0.50:0.95 **0.283**. Per-epoch validation results are available in [the metrics CSV](training/results/merged_road_damage_20261212_val_metrics.csv).
+
+The combined validation result hides a major source gap. The 832-image validation split contains 480 RDD images and 352 IRD images. Evaluating those subsets separately with the selected checkpoint gave mAP@0.50 **0.689** on RDD and **0.113** on IRD. The held-out test split contains 322 GPS-separated IRD drone images and 491 annotations; it scored mAP@0.50 **0.086** and mAP@0.50:0.95 **0.039**. Test AP@0.50 was **0.094** for cracks and **0.078** for potholes. IRD has no repair-patch annotations, so that class cannot be evaluated on this test split. The source-specific validation numbers are diagnostic subsets of the validation data, not an independent benchmark.
+
+These results show poor transfer to unseen IRD locations. The model is **not ready for drone deployment**; the combined validation score is not a reliable estimate of performance on the intended drone data. The run was trained and tested on the development PC, not on the Gemstone board. The selected checkpoint is saved locally under `ROAD_DAMAGE_WORK_DIR`; model and dataset binaries are not committed to this repository.
+
 ## Gemstone O1 deployment plan
 
 TI lists YOLOX-S-Lite among its edge AI object-detection models. A recent independent Gemstone O1 study reports 34.6 ms for YOLOX-S-Lite at 640 × 640 on one C7x accelerator and reports a 71× speedup over its CPU measurement. These are results reported by that study; they are not measurements of this project's fine-tuned checkpoint or end-to-end camera pipeline.
 
 The deployment target is to run neural-network inference on the AM67A C7x/MMA accelerator using TI's TIDL toolchain, while keeping ArduPilot and camera handling responsive. The proposed resource plan reserves two A53 cores for ArduPilot, uses the other two A53 cores for camera input, preprocessing, postprocessing, and messaging, and runs inference on a C7x/MMA accelerator. This allocation is a design target and has not been measured on the integrated system.
 
-The TI export path has been smoke-tested with the COCO initialization weights: it produced a structurally valid 640 × 640 ONNX graph and TIDL metadata. This checks the exporter setup only; the class head was not trained, so it says nothing about road-damage accuracy. No project-trained ONNX file or Gemstone-compiled TIDL artifact is provided. The next deployment steps are to export the selected trained checkpoint, compile and quantize it with the TIDL tools for the exact Gemstone software release, compare compiled-model accuracy against the PyTorch checkpoint, and measure accelerator latency, CPU load, memory use, and camera-to-result latency on the board.
+The selected fine-tuned checkpoint was exported locally through TI's exporter to a 640 × 640 ONNX graph and TIDL `prototxt` metadata. The exporter validated the graph, and a separate ONNX Runtime CPU smoke test produced finite outputs for a test image. This is an export check, not a Gemstone benchmark. The repository does not include model binaries. The ONNX graph has not been compiled or quantized for the exact Gemstone O1 software release; compiled-model accuracy, accelerator latency, CPU load, memory use, and camera-to-result latency remain unmeasured. The poor held-out IRD result must be addressed before deployment work is treated as successful.
 
 ## Repository contents
 
@@ -118,6 +128,7 @@ The TI export path has been smoke-tested with the COCO initialization weights: i
 - [training/ti_compat/sitecustomize.py](training/ti_compat/sitecustomize.py): narrow compatibility bridge for the pinned TI r11.0 and PyTorch 2.9 setup.
 - [training/ti_early_stop.py](training/ti_early_stop.py): validation mAP patience callback.
 - [training/results/metrics.csv](training/results/metrics.csv): per-epoch measurements from the RDD-only baseline.
+- [training/results/merged_road_damage_20261212_val_metrics.csv](training/results/merged_road_damage_20261212_val_metrics.csv): per-epoch class and overall validation metrics from the first merged-dataset run.
 - [CITATION.cff](CITATION.cff): citation metadata for this repository.
 - [DATA_LICENSES.md](DATA_LICENSES.md): source dataset licenses, attribution, and use notes.
 
@@ -137,4 +148,3 @@ For individual-use questions, collaboration, or commercial integration support, 
 2. Arya, D., Maeda, H., Ghosh, S. K., Toshniwal, D., & Sekimoto, Y. (2022). *RDD2022: A multi-national image dataset for automatic Road Damage Detection*. [arXiv:2209.08538](https://arxiv.org/abs/2209.08538); [official dataset repository](https://github.com/sekilab/RoadDamageDetector).
 3. Gündüz, K. A. (2026). *Bringing Up a Linux-Based Autopilot on a Domestic Edge-AI Board: Integration Pitfalls and Flight-Oriented Hardening of ArduPlane on the T3 Gemstone O1 (TI AM67A)*. International Journal of Advanced Natural Sciences and Engineering Researches, 10(12), 155–164. [Article and reported Gemstone benchmark](https://as-proceeding.com/index.php/ijanser/article/view/3350).
 4. Texas Instruments. [EdgeAI-TensorLab](https://github.com/TexasInstruments/edgeai-tensorlab) and [EdgeAI Model Zoo: object detection](https://github.com/TexasInstruments/edgeai-modelzoo/blob/main/models/vision/detection/readme.md).
-

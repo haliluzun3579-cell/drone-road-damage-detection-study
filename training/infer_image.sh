@@ -28,6 +28,9 @@ fi
 
 source "$TRAIN_VENV/bin/activate"
 mkdir -p "$OUT_DIR"
+# MMEngine 0.10 checkpoints contain Python metadata; PyTorch 2.6+ otherwise
+# defaults to weights-only loading. Only pass checkpoints from trusted sources.
+export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD="${TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD:-1}"
 export PYTHONPATH="$SCRIPT_DIR/ti_compat:$SCRIPT_DIR:$TI_MMDET_ROOT:$TI_MMDET_ROOT/../edgeai-modeloptimization/torchmodelopt${PYTHONPATH:+:$PYTHONPATH}"
 
 cd "$TI_MMDET_ROOT"
@@ -41,4 +44,3 @@ python -u demo/image_demo.py \
   --print-result
 
 echo "Annotated image and prediction output saved under: $OUT_DIR"
-
