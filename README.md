@@ -1,20 +1,43 @@
 # Drone-Based Road Damage Detection for T3 Gemstone O1
 
-This repository documents a reproducible study of road damage detection from downward-facing drone imagery. The target deployment platform is the T3 Gemstone O1, based on the Texas Instruments AM67A. The work combines two annotated drone image sources, fine-tunes TI EdgeAI YOLOX-S-Lite, and defines a path toward deployment with the TI Deep Learning (TIDL) accelerator.
+This repository documents a reproducible study of road damage detection from downward-facing drone imagery. The target deployment platform is the T3 Gemstone O1, based on the Texas Instruments AM67A. The work curates four public drone-image sources, fine-tunes TI EdgeAI YOLOX-S-Lite, and defines a path toward deployment with the TI Deep Learning (TIDL) accelerator.
 
-The current results are software-training results. The combined dataset has been prepared locally, but a model has not yet been trained on it. The project model has not been compiled with TIDL or benchmarked on Gemstone O1, and it has not been evaluated on images from the project cameras or drone.
+The current results are software-training results. A curated COCO dataset v2 has been prepared locally from four inspected sources; the new dataset has not yet been used to train a model. The project model has not been compiled with TIDL or benchmarked on Gemstone O1, and it has not been evaluated on images from the project cameras or drone.
 
 ## Study status
 
 | Stage | Status |
 | --- | --- |
 | RDD2022 China Drone baseline fine-tuning | Completed |
-| IRD Drone + RDD2022 data preparation | Completed locally; reproducible with the included script |
-| Training on the combined dataset | Not run |
+| Earlier IRD Drone + RDD2022 experiment | Completed; retained as historical work |
+| Curated multi-source dataset v2 | Prepared locally; reproducible with the included script |
+| Training on curated dataset v2 | Not run |
 | TIDL compilation and Gemstone O1 inference | Not run |
 | Evaluation on the project drone and camera | Not run |
 
-The local combined dataset contains 4,563 images and occupies approximately 9.9 GB. Dataset images, annotations, manifests, model weights, and compiled artifacts are excluded from this repository.
+The curated dataset contains 6,149 main-split images and a separate 322-image IRD evaluation set (6,471 images total, about 11.7 GiB). Dataset images, annotations, manifests, model weights, and compiled artifacts are excluded from this repository. The generated dataset card, manifest, and quality report are available inside the local `data/final_training_dataset_v2` output.
+
+## Curated multi-source dataset v2
+
+The local output at `data/final_training_dataset_v2` is a COCO object-detection dataset for the existing three-class YOLOX-S-Lite configuration. Source samples were checked for duplicates, format and label issues; selection rules and visual spot checks are recorded below and in the local quality report:
+
+| Source | Use | Images | License | Notes |
+| --- | --- | ---: | --- | --- |
+| [RDD2022 China Drone](https://github.com/sekilab/RoadDamageDetector) | Train and validation | 2,401 | CC BY-SA 4.0 | Original split preserved; duplicates in the raw archive and old merge counted once. |
+| [MRDD](https://doi.org/10.5281/zenodo.15647607), drone asphalt/concrete | Train, validation, and test | 1,414 | CC BY 4.0 | XML labels used; only Crack/Repair-only images retained. Pothole annotations were quarantined after visual spot checks found many covers or ambiguous regions. |
+| [Low-altitude UAV crack masks](https://doi.org/10.5281/zenodo.22697998) | Train, validation, and test | 494 | CC BY 4.0 | Official 3 m, 6 m, and 10 m split retained; crack masks converted to detector boxes. |
+| [IRD Drone](https://doi.org/10.5281/zenodo.21370736) | Train, validation, and separate external evaluation | 2,162 | CC BY 4.0 | Existing GPS-spatial split preserved. The test portion was already used in an earlier exploratory evaluation and is not a blind benchmark. |
+
+| Main split | Images | Boxes | Crack | Pothole | Repair patch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train | 4,747 | 12,172 | 10,550 | 291 | 1,331 |
+| Validation | 1,067 | 2,272 | 1,979 | 112 | 181 |
+| Test | 335 | 1,267 | 1,031 | 0 | 236 |
+| IRD external set | 322 | 491 | 335 | 156 | 0 |
+
+This is a reproducible, curated training candidate, not yet a field-ready dataset. **Pothole coverage is still limited:** train/validation contain 291/112 boxes, mostly from RDD and IRD; the main MRDD/UAV test split has none. The earlier model transferred poorly to held-out IRD locations, so adding IRD images addresses class scarcity but does not prove better target-camera performance. The 3–10 m UAV contribution is crack-only and its source masks were converted into connected-component boxes; one continuous crack can become multiple boxes. MRDD capture height is not recorded. The sources also lack enough confirmed clean frames from the project's camera to measure false alarms reliably. Collect and annotate representative target-camera footage before making deployment or accuracy claims. The separate IRD test can be reported as source-transfer diagnostics, but is not blind because it informed the earlier exploratory run.
+
+The preparation script checks image/mask joins, dimensions, binary masks, class mappings, box geometry, and source split membership. The local output includes per-image provenance in `manifest.csv` and a machine-readable `quality_report.json`. The repeatable audit notebook is [training/final_dataset_audit.ipynb](training/final_dataset_audit.ipynb). Dataset binaries remain local and are not uploaded to GitHub.
 
 ## Model and training baseline
 
@@ -32,7 +55,7 @@ These are mean average precision scores, not percentages of correctly classified
 
 The source RDD China Drone images are 512 × 512. Training at 640 × 640 resizes the images and does not create new image detail.
 
-## Data sources and merged dataset
+## Earlier RDD + IRD experiment (historical)
 
 The combined dataset uses only the drone subset of each source:
 
@@ -54,6 +77,16 @@ RDD images retain the prepared source train and validation split; this RDD subse
 The two datasets use different cameras, locations, resolutions, and annotation protocols. The merged set increases available examples but does not make the sources visually identical. A selected IRD image inspected during preparation was markedly underexposed; exposure, motion blur, altitude, camera optics, and local road appearance remain important transfer risks. Evaluation on the chosen project camera and representative flight conditions is still required.
 
 ## Reproduce data preparation
+
+The curated v2 builder expects the already prepared RDD and IRD COCO directories plus the two downloaded archives at the default paths in `data/`. With those files present, reproduce the curated dataset with:
+
+~~~bash
+python training/prepare_final_dataset.py
+~~~
+
+The output is `data/final_training_dataset_v2`; it refuses to overwrite a populated output directory. To store the dataset on the WSL filesystem for training, copy this directory to `~/datasets/final_training_dataset_v2` or set `ROAD_DAMAGE_DATA_ROOT` to its location. The launcher and config now default to that curated-data path.
+
+For the earlier RDD+IRD preparation described below, download the sources and follow these commands:
 
 Download the RDD2022 China Drone archive from the [official RDD2022 repository](https://github.com/sekilab/RoadDamageDetector) and the two IRD drone-image archives, bounding-box labels, and GPS metadata from the [IRD-Dataset Zenodo record](https://zenodo.org/records/21370736). Follow each source's attribution and license terms; see [DATA_LICENSES.md](DATA_LICENSES.md).
 
@@ -118,6 +151,8 @@ The selected fine-tuned checkpoint was exported locally through TI's exporter to
 
 - [training/prepare_rdd2022_coco.py](training/prepare_rdd2022_coco.py): converts the RDD China Drone VOC annotations to the project's three-class COCO format.
 - [training/prepare_merged_coco.py](training/prepare_merged_coco.py): merges prepared RDD COCO data with the IRD Drone subset and creates spatially grouped IRD splits.
+- [training/prepare_final_dataset.py](training/prepare_final_dataset.py): inspects and curates RDD2022, MRDD, low-altitude UAV masks, and a separate IRD evaluation set into a local COCO dataset; it does not train a model.
+- [training/final_dataset_audit.ipynb](training/final_dataset_audit.ipynb): repeatable checks for file presence, COCO schema, box geometry, split/source counts, and group leakage.
 - [training/build_merged_config.py](training/build_merged_config.py): builds the resolved three-class TI YOLOX-S-Lite configuration for this dataset.
 - [training/ti_yolox_s_lite_rdd2022.py](training/ti_yolox_s_lite_rdd2022.py): TI YOLOX-S-Lite fine-tuning configuration. Data and work paths are configurable through environment variables.
 - [training/run_training.sh](training/run_training.sh): checkpoint preparation and visible-terminal training launcher.
@@ -148,3 +183,4 @@ For individual-use questions, collaboration, or commercial integration support, 
 2. Arya, D., Maeda, H., Ghosh, S. K., Toshniwal, D., & Sekimoto, Y. (2022). *RDD2022: A multi-national image dataset for automatic Road Damage Detection*. [arXiv:2209.08538](https://arxiv.org/abs/2209.08538); [official dataset repository](https://github.com/sekilab/RoadDamageDetector).
 3. Gündüz, K. A. (2026). *Bringing Up a Linux-Based Autopilot on a Domestic Edge-AI Board: Integration Pitfalls and Flight-Oriented Hardening of ArduPlane on the T3 Gemstone O1 (TI AM67A)*. International Journal of Advanced Natural Sciences and Engineering Researches, 10(12), 155–164. [Article and reported Gemstone benchmark](https://as-proceeding.com/index.php/ijanser/article/view/3350).
 4. Texas Instruments. [EdgeAI-TensorLab](https://github.com/TexasInstruments/edgeai-tensorlab) and [EdgeAI Model Zoo: object detection](https://github.com/TexasInstruments/edgeai-modelzoo/blob/main/models/vision/detection/readme.md).
+

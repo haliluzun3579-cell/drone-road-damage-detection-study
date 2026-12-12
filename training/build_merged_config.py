@@ -1,4 +1,4 @@
-"""Build a resolved TI YOLOX-S-Lite config for the merged road dataset."""
+"""Build a resolved TI YOLOX-S-Lite config for the curated road dataset."""
 
 from __future__ import annotations
 
@@ -19,13 +19,13 @@ def main() -> None:
     data_root = Path(
         os.environ.get(
             "ROAD_DAMAGE_DATA_ROOT",
-            str(Path.home() / "datasets" / "merged-road-damage"),
+            str(Path.home() / "datasets" / "final_training_dataset_v2"),
         )
     ).resolve()
     work_dir = Path(
         os.environ.get(
             "ROAD_DAMAGE_WORK_DIR",
-            str(Path.home() / "training_runs" / "merged-road-damage-yolox-s-lite"),
+            str(Path.home() / "training_runs" / "final-road-damage-v2"),
         )
     ).resolve()
     pretrained = Path(

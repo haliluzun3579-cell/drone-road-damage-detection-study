@@ -7,7 +7,7 @@ REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 : "${TI_MMDET_ROOT:=$HOME/edgeai-tensorlab-r11.0/edgeai-mmdetection}"
 : "${TI_MMDEPLOY_ROOT:=$HOME/edgeai-tensorlab-r11.0/edgeai-mmdeploy}"
 : "${TI_MODELOPT_ROOT:=$HOME/edgeai-tensorlab-r11.0/edgeai-modeloptimization/torchmodelopt}"
-: "${ROAD_DAMAGE_WORK_DIR:=$HOME/training_runs/merged-road-damage-final-20261211}"
+: "${ROAD_DAMAGE_WORK_DIR:=$HOME/training_runs/final-road-damage-v2}"
 : "${TRAIN_VENV:=$HOME/.venvs/gemstone-train}"
 : "${CHECKPOINT:?Set CHECKPOINT to the selected best .pth checkpoint}"
 : "${EXPORT_IMAGE:?Set EXPORT_IMAGE to a representative road image}"
@@ -53,3 +53,4 @@ python -u tools/torch2onnx.py \
 
 echo "Export complete. Inspect ONNX and TIDL metadata in: $EXPORT_DIR"
 echo "This export still needs compilation for the exact Gemstone O1 software release."
+

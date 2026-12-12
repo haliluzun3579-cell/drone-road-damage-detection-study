@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 : "${TI_MMDET_ROOT:=$HOME/edgeai-tensorlab-r11.0/edgeai-mmdetection}"
-: "${ROAD_DAMAGE_WORK_DIR:=$HOME/training_runs/merged-road-damage-final-20261211}"
+: "${ROAD_DAMAGE_WORK_DIR:=$HOME/training_runs/final-road-damage-v2}"
 : "${TRAIN_VENV:=$HOME/.venvs/gemstone-train}"
 : "${CHECKPOINT:?Set CHECKPOINT to the selected best .pth checkpoint}"
 
@@ -38,3 +38,4 @@ python -u tools/test.py \
   --out "$EVAL_DIR/predictions.pkl"
 
 echo "Held-out test metrics, visualizations, and predictions saved under: $EVAL_DIR"
+

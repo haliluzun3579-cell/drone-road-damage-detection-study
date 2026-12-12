@@ -5,8 +5,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 
 : "${TI_MMDET_ROOT:=$HOME/edgeai-tensorlab-r11.0/edgeai-mmdetection}"
-: "${ROAD_DAMAGE_DATA_ROOT:=$HOME/datasets/merged-road-damage-final-20261211}"
-: "${ROAD_DAMAGE_WORK_DIR:=$HOME/training_runs/merged-road-damage-final-20261211}"
+: "${ROAD_DAMAGE_DATA_ROOT:=$HOME/datasets/final_training_dataset_v2}"
+: "${ROAD_DAMAGE_WORK_DIR:=$HOME/training_runs/final-road-damage-v2}"
 : "${TRAIN_VENV:=$HOME/.venvs/gemstone-train}"
 : "${COCO_PRETRAINED:=$HOME/training_runs/rdd2022-yolox-s-lite-20261211/pretrained_compatible.pth}"
 TRAIN_CONFIG="$ROAD_DAMAGE_WORK_DIR/ti_yolox_s_lite_merged_resolved.py"
@@ -60,7 +60,7 @@ cd "$TI_MMDET_ROOT"
 if [[ "${ROAD_DAMAGE_SANITY:-0}" == "1" ]]; then
   echo "Starting the 2-epoch YOLOX-S-Lite sanity check. Progress will remain visible in this terminal."
 else
-  echo "Starting YOLOX-S-Lite training on the merged dataset. Progress will remain visible in this terminal."
+  echo "Starting YOLOX-S-Lite training on curated dataset v2. Progress will remain visible in this terminal."
 fi
 python -u tools/train.py \
   "$TRAIN_CONFIG" \
