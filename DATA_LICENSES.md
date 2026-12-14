@@ -1,37 +1,47 @@
-# Dataset licenses and attribution
+# Dataset Licenses and Attribution
 
-This repository contains code and documentation for preparing a local curated dataset. It does not redistribute the source images, source annotations, trained checkpoints, or generated dataset. The local manifest and COCO annotations retain source identifiers and license information.
+This repository contains project code and documentation. It does not redistribute source images, source annotations, trained checkpoints, or the locally generated dataset. The MIT license in `LICENSE` applies only to original project code; it does not change the terms for third-party data, models, or TI software.
 
-## RDD2022 China Drone
+## Sources in the current local dataset
 
-- Source: [official RDD2022 repository](https://github.com/sekilab/RoadDamageDetector)
-- Data paper: Arya et al. (2022), [RDD2022: A multi-national image dataset for automatic Road Damage Detection](https://arxiv.org/abs/2209.08538)
-- Image license stated by the dataset authors: [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/)
-- The source images and annotations must be attributed to their authors. If adapting or redistributing RDD images or annotations, follow the CC BY-SA 4.0 terms, including the applicable ShareAlike condition.
+### RoadDamageVision v3
 
-## IRD-Dataset Drone
+- Dataset: [Mendeley Data, version 3](https://data.mendeley.com/datasets/ypm4h4z25c/3)
+- License shown on the record: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- The record describes drone imagery from China and Spain and six road-damage labels. The local build maps the crack types to `crack`, `D40` to `pothole`, and `Repair` to `repair_patch`; the source train/validation/test partitions are preserved.
+- Cite the dataset creators and the version 3 record when using this source. Do not imply that its flight altitude or camera angle is known; the record does not state them.
 
-- Dataset record: [Zenodo DOI 10.5281/zenodo.21370736](https://doi.org/10.5281/zenodo.21370736)
-- Data article: Ahmed and Khafaji (2026), [Data in Brief, 69, 113250](https://doi.org/10.1016/j.dib.2026.113250)
-- Dataset license: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
-- Attribute the dataset authors and cite the article and dataset record when using this source. The curated v2 uses the pre-existing spatial train/validation partitions for training and validation; its separate test partition is retained for source-transfer diagnostics only.
+### Road Damage Dataset: Potholes, Cracks and Manholes
 
-## MRDD (Multi-Resolution Road Damage Dataset)
+- Dataset: [Zenodo record 18528034](https://zenodo.org/records/18528034)
+- License shown on the record: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- The record describes 640 × 360 road images from a moving vehicle-mounted GoPro and stationary smartphone captures, with pothole, crack, and manhole labels.
+- In the local build, pothole and crack annotations are used as optional auxiliary vehicle-view training data. Manhole boxes are omitted; manhole-only images are retained as background examples. Keep this source separate when reporting drone-specific results.
+- Attribute and cite the dataset creators and record when using its images or annotations.
 
-- Dataset record: [Zenodo DOI 10.5281/zenodo.15647607](https://doi.org/10.5281/zenodo.15647607)
-- Data article: [Automation in Construction article DOI 10.1016/j.autcon.2026.106874](https://doi.org/10.1016/j.autcon.2026.106874)
-- Dataset license: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
-- Cite the authors and dataset record. The curated v2 uses drone asphalt/concrete images and source VOC XML labels for Crack and Repair only. MRDD Pothole labels were excluded after visual spot checks found many boxes on covers or ambiguous regions.
+## Reviewed source excluded from the current dataset
 
-## Low-altitude UAV crack masks (3 m, 6 m, and 10 m)
+### Low-altitude UAV crack-mask subset
 
-- Dataset record: [Zenodo DOI 10.5281/zenodo.22697998](https://doi.org/10.5281/zenodo.22697998)
-- Dataset license: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
-- Cite the dataset authors and record. The source provides binary segmentation masks; the project's COCO boxes are derived by converting connected mask components. They are modified annotations and may split one continuous crack into multiple boxes.
+- Dataset: [Zenodo record 22697998](https://zenodo.org/records/22697998)
+- The 3 m, 6 m, and 10 m image/mask pairs were reviewed but are excluded from the current detector dataset. In multiple inspected samples, masks closely followed painted road or parking markings, creating a risk of training the model to label paint as cracks.
+- No images or derived annotations from this source are present in `data/camera_angle_merged_v1`. Check the record for its current terms before any future use; mask correction and a fresh label audit would be required first.
 
-## Combined local dataset
+## Sources used only by historical experiments
 
-The curated local v2 contains material derived from RDD2022, MRDD, the low-altitude UAV set, and IRD. The IRD GPS-spatial test partition remains separate from the main train/validation/test folders. The project does not apply its MIT software license to the images, labels, metadata, or model checkpoints. Each source retains its own terms, and the RDD share-alike obligation may apply to adapted RDD material. Review all applicable terms before distributing a combined or modified dataset. No dataset binaries are committed to this repository. This document does not grant rights beyond those given by the upstream sources.
+### RDD2022 China Drone
 
-For academic or student work, cite the upstream sources and this repository. For questions about collaboration or commercial integration support, contact [haliluzun3579@gmail.com](mailto:haliluzun3579@gmail.com). Contacting the project author does not replace the source licenses or grant rights to upstream content.
+- Dataset: [official RDD2022 repository](https://github.com/sekilab/RoadDamageDetector)
+- The dataset authors state [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for the images. Attribute the authors and follow the license, including its applicable ShareAlike conditions, when distributing adapted material.
+- This is not a source in the current `camera_angle_merged_v1` dataset.
+
+### IRD-Dataset Drone
+
+- Dataset: [Zenodo record 21370736](https://doi.org/10.5281/zenodo.21370736)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- This source was used in an earlier experiment and is not part of the current `camera_angle_merged_v1` dataset. Cite the dataset and its associated article when reusing it.
+
+## Attribution and reuse
+
+For academic or student work, cite this repository and every upstream dataset actually used. Follow each source's own attribution and license terms. The combined local dataset does not create a new license or grant rights beyond the upstream sources. Review the upstream records before redistribution or commercial use; contact [haliluzun3579@gmail.com](mailto:haliluzun3579@gmail.com) for project questions. Contacting the project author does not replace an upstream license or grant additional rights.
 
