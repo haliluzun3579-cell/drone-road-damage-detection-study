@@ -2,7 +2,7 @@
 
 This repository documents a reproducible study of road damage detection from downward-facing drone imagery. The target deployment platform is the T3 Gemstone O1, based on the Texas Instruments AM67A. The work curates four public drone-image sources, fine-tunes TI EdgeAI YOLOX-S-Lite, and defines a path toward deployment with the TI Deep Learning (TIDL) accelerator.
 
-The current results are software-training results. A curated COCO dataset v2 has been prepared locally from four inspected sources; the new dataset has not yet been used to train a model. The project model has not been compiled with TIDL or benchmarked on Gemstone O1, and it has not been evaluated on images from the project cameras or drone.
+The current curated-v2 results are software-training results; that dataset has not yet been used to train a model. A separate YOLOX-S-Lite deployment prototype was transferred to Gemstone O1 and connected to an IMX219 camera pipeline. The camera-only preview worked, but the model-integrated stream showed unreliable boxes and undefined class labels. TIDL accuracy, accelerator utilization, and end-to-end latency were not validated. See the [Gemstone O1 deployment guide](docs/gemstone-deployment.md); its prototype is not evidence that the curated-v2 model is deployed or flight-ready.
 
 ## Study status
 
@@ -12,8 +12,8 @@ The current results are software-training results. A curated COCO dataset v2 has
 | Earlier IRD Drone + RDD2022 experiment | Completed; retained as historical work |
 | Curated multi-source dataset v2 | Prepared locally; reproducible with the included script |
 | Training on curated dataset v2 | Not run |
-| TIDL compilation and Gemstone O1 inference | Not run |
-| Evaluation on the project drone and camera | Not run |
+| Gemstone O1 prototype pipeline | Attempted; model output not validated |
+| Camera-only preview on the project camera | Confirmed; model accuracy not evaluated |
 
 The curated dataset contains 6,149 main-split images and a separate 322-image IRD evaluation set (6,471 images total, about 11.7 GiB). Dataset images, annotations, manifests, model weights, and compiled artifacts are excluded from this repository. The generated dataset card, manifest, and quality report are available inside the local `data/final_training_dataset_v2` output.
 
